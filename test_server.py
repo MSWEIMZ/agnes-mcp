@@ -149,6 +149,56 @@ def test_get_video_result_completed(monkeypatch):
     assert result["seconds"] == "5.0"
 
 
+def test_get_video_result_completed_top_level_url(monkeypatch):
+    monkeypatch.setenv("AGNES_API_KEY", "test-key")
+    mock_data = {
+        "id": "task_123",
+        "video_id": "video_456",
+        "status": "completed",
+        "progress": 100,
+        "url": "https://storage.example.com/agnesapi-video.mp4",
+        "seconds": "5.0",
+        "size": "1152x768",
+    }
+
+    with patch("agnes_mcp.server.httpx.AsyncClient") as MockClient:
+        instance = AsyncMock()
+        instance.__aenter__ = AsyncMock(return_value=instance)
+        instance.__aexit__ = AsyncMock(return_value=False)
+        instance.get = AsyncMock(return_value=_mock_response(200, mock_data))
+        MockClient.return_value = instance
+
+        result = asyncio.run(get_video_result(video_id="video_456"))
+
+    assert result["status"] == "completed"
+    assert result["video_url"] == "https://storage.example.com/agnesapi-video.mp4"
+
+
+def test_get_video_result_completed_metadata_url(monkeypatch):
+    monkeypatch.setenv("AGNES_API_KEY", "test-key")
+    mock_data = {
+        "id": "task_123",
+        "video_id": "video_456",
+        "status": "completed",
+        "progress": 100,
+        "metadata": {"url": "https://storage.example.com/metadata-video.mp4"},
+        "seconds": "5.0",
+        "size": "1152x768",
+    }
+
+    with patch("agnes_mcp.server.httpx.AsyncClient") as MockClient:
+        instance = AsyncMock()
+        instance.__aenter__ = AsyncMock(return_value=instance)
+        instance.__aexit__ = AsyncMock(return_value=False)
+        instance.get = AsyncMock(return_value=_mock_response(200, mock_data))
+        MockClient.return_value = instance
+
+        result = asyncio.run(get_video_result(task_id="task_123"))
+
+    assert result["status"] == "completed"
+    assert result["video_url"] == "https://storage.example.com/metadata-video.mp4"
+
+
 def test_get_video_result_failed(monkeypatch):
     monkeypatch.setenv("AGNES_API_KEY", "test-key")
     mock_data = {"id": "task_123", "status": "failed", "error": {"message": "GPU timeout"}}
