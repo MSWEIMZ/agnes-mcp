@@ -316,7 +316,12 @@ async def get_video_result(
 
     video_url = None
     if data.get("status") == "completed":
-        video_url = data.get("remixed_from_video_id") or data.get("video_url")
+        video_url = (
+            data.get("remixed_from_video_id")
+            or data.get("video_url")
+            or data.get("url")
+            or (data.get("metadata") or {}).get("url")
+        )
 
     return {
         "task_id": data.get("id"),
